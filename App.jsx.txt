@@ -1,0 +1,452 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  AlertCircle, CheckCircle2, ChevronRight, TrendingUp, TrendingDown,
+  Lock, Building2, Clock, ArrowRight, ShieldAlert,
+  Zap, Star, Target, MousePointerClick, Smartphone,
+  BarChart3, Store, Coffee, UserCheck, FileText, Check, AlertTriangle, Loader2
+} from 'lucide-react';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { getAuth, signInAnonymously, signInWithCustomToken } from 'firebase/auth';
+
+/**
+ * AI 이미지 생성 컴포넌트
+ */
+const GeneratedImage = ({ prompt, alt, className }) => {
+  const [imageUrl, setImageUrl] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const generateImage = useCallback(async () => {
+    try {
+      const apiKey = ""; 
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+      const payload = { instances: [{ prompt }], parameters: { sampleCount: 1 } };
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json();
+      if (result.predictions?.[0]?.bytesBase64Encoded) {
+        setImageUrl(`data:image/png;base64,${result.predictions[0].bytesBase64Encoded}`);
+      }
+    } catch (error) {
+      console.error("Image generation failed:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [prompt]);
+
+  useEffect(() => { generateImage(); }, [generateImage]);
+
+  if (loading) {
+    return (
+      <div className={`${className} bg-slate-900 flex flex-col items-center justify-center text-slate-500 gap-2 px-4 text-center`}>
+        <Loader2 className="animate-spin" size={24} />
+        <span className="text-[10px] font-bold tracking-widest opacity-50 uppercase">Visualizing AI...</span>
+      </div>
+    );
+  }
+
+  return imageUrl ? (
+    <img src={imageUrl} alt={alt} className={`${className} object-cover`} />
+  ) : (
+    <div className={`${className} bg-slate-800 flex items-center justify-center text-slate-600`}>Image Unavailable</div>
+  );
+};
+
+// --- Firebase Initialization ---
+const firebaseConfig = JSON.parse(__firebase_config);
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'b2b-high-ticket-v8';
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const App = () => {
+  const [formData, setFormData] = useState({ job: '', name: '', phone: '', willPay: false });
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const handleAuth = async () => {
+      if (typeof __initial_auth_token !== 'undefined') {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+    };
+    handleAuth().catch(console.error);
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.job || !formData.name || !formData.phone || !formData.willPay) {
+      alert("모든 항목을 입력하고 필수 체크박스에 동의해주세요.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'registrations'), {
+        ...formData, timestamp: serverTimestamp(),
+      });
+      setIsSubmitted(true);
+    } catch (error) {
+      console.error(error);
+      alert("신청 중 오류가 발생했습니다.");
+    }
+    setLoading(false);
+  };
+
+  // 의미 단위 래퍼 (오버플로우 방지 및 단어 단위 유지)
+  const T = ({ children }) => <span className="inline-block break-keep">{children}</span>;
+
+  return (
+    <div className="min-h-screen bg-white text-[#111] font-sans leading-snug break-keep overflow-x-hidden selection:bg-amber-100">
+      
+      {/* 🛑 섹션 1: Hero ( 어그로 훅 ) */}
+      <section className="relative bg-[#050505] text-white pt-24 pb-20 px-6 text-center flex flex-col items-center justify-center min-h-screen overflow-hidden">
+        <div className="absolute inset-0 z-0 opacity-40 grayscale">
+          <GeneratedImage 
+            prompt="High-end modern corporate glass building at night, cinematic lighting, luxury architectural photography, 8k"
+            alt="Hero Background"
+            className="w-full h-full"
+          />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black"></div>
+        
+        <div className="relative z-10 w-full max-w-lg mx-auto">
+          <div className="inline-flex items-center gap-2 border border-red-500 text-red-500 text-[11px] font-black px-4 py-1.5 rounded-full mb-10 bg-red-500/10 tracking-widest uppercase animate-pulse">
+            <AlertCircle size={14} /> 🚨 FACT CHECK
+          </div>
+          
+          <h2 className="text-lg md:text-xl font-medium text-slate-400 mb-10 tracking-tight break-keep">
+            <T>언제까지 1~2만 원 떼기 부업에</T> <T>소중한 퇴근 시간을 갉아먹으실 건가요?</T>
+          </h2>
+          
+          {/* 요청하신 줄바꿈 적용 (block 단위로 제어) */}
+          <h1 className="text-[8.5vw] xs:text-[34px] md:text-6xl font-black leading-[1.3] mb-14 tracking-tighter">
+            <span className="block mb-2 text-slate-200 text-[0.7em] font-bold italic opacity-80">
+              <T>"내 상품 하나 없이,</T>
+            </span>
+            <span className="block mb-4">
+              <T>자본금 0원으로 시작</T>
+            </span>
+            <span className="block mb-4 text-amber-500">
+              <T>단 1건에 직장인 연봉 버는</T>
+            </span>
+            <span className="block">
+              <T>상위 1% 비즈니스"</T>
+            </span>
+          </h1>
+          
+          <button 
+            onClick={() => document.getElementById('form').scrollIntoView({ behavior: 'smooth' })}
+            className="w-full max-w-xs mx-auto bg-amber-500 text-black py-6 rounded-2xl font-black text-xl shadow-[0_20px_60px_rgba(245,158,11,0.4)] flex items-center justify-center gap-2 active:scale-95 transition-all"
+          >
+            지금 바로 비법 확인하기 <ChevronRight size={24} />
+          </button>
+        </div>
+      </section>
+
+      {/* 🛑 섹션 2-3: 타겟 공감대 & 브릿지 */}
+      <section className="py-24 px-6 bg-slate-50 border-b border-slate-100">
+        <div className="max-w-md mx-auto">
+          <h3 className="text-2xl font-black text-center mb-12 italic tracking-tight text-slate-800 break-keep">
+            <T>혹시 지금 이런 상황이신가요?</T>
+          </h3>
+          <div className="space-y-4 mb-16">
+            {[
+              "매일 야근하며 뼈 빠지게 일해도 쥐꼬리 월급",
+              "스마트스토어, 부업 해봤지만 시간 대비 '푼돈'",
+              "리스크 없이 몸값 자체를 높이는 기술 갈망"
+            ].map((text, i) => (
+              <div key={i} className="flex items-center gap-4 p-5 bg-white rounded-2xl border border-slate-100 shadow-sm transition-transform active:scale-95">
+                <CheckCircle2 className="text-red-600 flex-shrink-0" size={24} />
+                <p className="font-bold text-slate-700 text-lg leading-snug break-keep tracking-tight">{text}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="relative rounded-[3rem] overflow-hidden shadow-2xl h-[480px] group">
+            <GeneratedImage 
+              prompt="Successful Korean businessman in mid 30s, handsome, smart business attire, luxury skyscraper office lounge, smiling professionally, cinematic lighting, 8k"
+              alt="Professional Korean Businessman"
+              className="w-full h-full object-top transition-transform group-hover:scale-105 duration-1000"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent flex items-end p-8">
+              <p className="text-white text-xl font-bold leading-relaxed break-keep">
+                <T>"이 중 하나라도 내 얘기 같다면,"</T><br />
+                <T><span className="text-amber-500 font-black underline decoration-2 underline-offset-4 tracking-tight">딱 3분만</span> 이 글에 집중하십시오.</T><br />
+                <T>억대 연봉의 치트키를 공개합니다.</T>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 🌪️ 섹션 4-5: 문제 발견 (Agitation 1) */}
+      <section className="py-24 px-6 bg-white text-center overflow-hidden">
+        <div className="max-w-md mx-auto">
+          <div className="mb-8 opacity-20 flex justify-center"><Smartphone size={80} /></div>
+          <h4 className="text-amber-600 font-black mb-4 uppercase tracking-[0.2em] text-[10px]">Agitation 01</h4>
+          <h2 className="text-[8vw] xs:text-[28px] font-black mb-10 leading-tight break-keep text-[#111]">
+            <T>"왜 우리는 투잡을 뛰어도 부자가 되지 못할까요?"</T>
+          </h2>
+          
+          <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 shadow-sm text-left mb-10">
+            <p className="text-lg font-bold text-slate-800 leading-relaxed mb-6 break-keep tracking-tight">
+              <T>당신의 노력이 부족한 게 아닙니다.</T><br />
+              <T>애초에 당신이 뛰고 있는</T> <span className="text-red-600 underline decoration-red-200 underline-offset-4 font-black text-xl italic tracking-tighter"><T>'경기장'</T></span> <T>이 틀렸기 때문입니다.</T>
+            </p>
+            <div className="h-1.5 w-16 bg-amber-500"></div>
+          </div>
+          
+          <div className="relative rounded-3xl overflow-hidden h-64 mb-10 grayscale opacity-80 shadow-lg border border-slate-100">
+            <GeneratedImage 
+              prompt="A hamster running frantically inside a rusty old wheel, symbolic representation of office burnout, high contrast cinematic photography"
+              alt="Hamster Wheel"
+              className="w-full h-full"
+            />
+          </div>
+          
+          <p className="text-slate-500 text-base leading-relaxed px-4 break-keep mb-12 tracking-tight">
+            <T>주머니 사정이 뻔한 개인을 상대로 1만 원을 벌기 위해 벌이는 피 터지는 레드오션. 100원 떼기 경쟁에 당신의 에너지가 헐값에 버려지고 있습니다.</T>
+          </p>
+
+          <div className="grid gap-6">
+            <div className="p-10 bg-[#0a0a0a] rounded-[2.5rem] shadow-2xl text-white border-2 border-amber-500/20 text-left relative overflow-hidden">
+              <div className="absolute top-0 right-0 p-8 opacity-5"><Building2 size={100} /></div>
+              <h5 className="font-black text-xl mb-6 text-amber-500 italic uppercase tracking-widest leading-none underline decoration-amber-500/20 underline-offset-8 tracking-tighter"><T>B2B BLUE OCEAN</T></h5>
+              <p className="text-slate-300 text-sm leading-relaxed break-keep relative z-10 tracking-tight">
+                <T>상위 1% 부자들은 1,000명에게 팔지 않습니다. 돈을 쥔 대표 1명의 고민을 해결하고</T> <T><span className="text-white font-bold italic underline decoration-amber-500/50 underline-offset-4 tracking-tighter">수천만 원</span>을 받습니다.</T>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 🔥 섹션 8-10: 문제 의식 심화 (Agitation 2) */}
+      <section className="py-24 px-6 bg-red-50 relative overflow-hidden border-y border-red-100">
+        <div className="absolute bottom-0 right-0 opacity-5 p-10"><BarChart3 size={300} /></div>
+        <div className="max-w-md mx-auto relative z-10 text-center">
+          <AlertTriangle className="text-red-600 mx-auto mb-6 shadow-sm" size={48} />
+          <h2 className="text-[10vw] xs:text-[40px] font-black text-red-600 mb-6 italic tracking-tighter uppercase leading-none drop-shadow-sm">Warning</h2>
+          <h3 className="text-2xl font-black mb-10 leading-tight break-keep px-2 tracking-tight"><T>"이 비밀을 모른다면, 평생 최저가 경쟁만 하다 끝납니다."</T></h3>
+          
+          <div className="space-y-4 mb-16 text-left">
+            <div className="p-6 bg-white rounded-2xl border border-red-100 shadow-sm flex gap-4 items-start">
+              <TrendingUp className="text-red-600 flex-shrink-0 mt-1" size={20} />
+              <p className="font-bold text-slate-700 leading-relaxed text-base break-keep tracking-tight text-sm">
+                <T>물가는 폭등하는데 연봉 인상률은 고작 3% 수준. 숨만 쉬어도 당신의 자산 가치는 매일 녹아내립니다.</T>
+              </p>
+            </div>
+            <div className="p-6 bg-white rounded-2xl border border-red-100 shadow-sm flex gap-4 items-start">
+              <Smartphone className="text-red-600 flex-shrink-0 mt-1" size={20} />
+              <p className="font-bold text-slate-700 leading-relaxed text-base break-keep tracking-tight text-sm">
+                <T>AI가 화이트칼라를 대체하는 시대. 당신에겐 당신을 지켜줄 '고단가 기술'이 있습니까?</T>
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-black p-8 rounded-[3rem] text-center border-4 border-red-900/30 shadow-2xl group overflow-hidden">
+            <h4 className="text-xl font-black text-white mb-6 italic tracking-widest uppercase">THE WORST ENDING</h4>
+            <div className="rounded-2xl overflow-hidden mb-6 h-48 opacity-50 grayscale group-hover:grayscale-0 transition-all duration-700 border border-white/10">
+              <GeneratedImage 
+                prompt="Depressed man sitting alone inside a dark empty closed shop at night, moody cinematic lighting, melancholic"
+                alt="Worst Ending"
+                className="w-full h-full"
+              />
+            </div>
+            <p className="text-sm font-bold text-slate-400 leading-relaxed break-keep px-2 italic tracking-tight">
+              <T>퇴직금 영끌해서 차린 가게가 파리를 날리거나, 팔리지 않는 재고를 떠안고 남은 인생을 낭비하게 됩니다.</T>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 💡 섹션 11-15: 이상적인 상황 제시 (Solution 1) */}
+      <section className="py-24 px-6 bg-white overflow-hidden">
+        <div className="max-w-md mx-auto text-center">
+          <h2 className="text-[8vw] sm:text-[32px] font-black mb-16 leading-tight break-keep italic underline decoration-amber-500/30 underline-offset-8 decoration-4">
+            <T>법인 컨설팅은 자본주의의</T> <T>숨겨진 <span className="text-amber-500 font-black">치트키</span>입니다.</T>
+          </h2>
+
+          <div className="relative rounded-[3rem] overflow-hidden shadow-2xl h-[350px] mb-16 border border-slate-100 group">
+            <GeneratedImage 
+              prompt="Premium clean business lounge, high-end office workspace, tablet and coffee, panoramic city view, 8k resolution"
+              alt="Cheat Code Reality"
+              className="w-full h-full transition-transform group-hover:scale-110 duration-700"
+            />
+          </div>
+
+          <div className="space-y-12 mb-20 text-left">
+            {[
+              { icon: <UserCheck />, title: "갑을 관계의 역전", desc: "대표가 먼저 자문을 구하는 전문가의 대우", tag: "AUTHORITY" },
+              { icon: <TrendingUp />, title: "압도적인 하이티켓", desc: "계약 1건에 직장인 연봉 수준의 수익이 꽂히는 쾌감", tag: "REVENUE" },
+              { icon: <Clock />, title: "진정한 시간적 자유", desc: "대표들이 일하는 낮 시간에만 미팅하고 여유로운 퇴근", tag: "FREEDOM" }
+            ].map((item, i) => (
+              <div key={i} className="flex gap-6 items-start group">
+                <div className="bg-amber-500 text-black p-4 rounded-2xl flex-shrink-0 group-hover:rotate-12 transition-transform shadow-lg">{item.icon}</div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] font-black text-amber-600 tracking-widest mb-1 tracking-tighter uppercase">{item.tag}</span>
+                  <h5 className="font-black text-xl mb-2 text-[#111] italic break-keep tracking-tight">{item.title}</h5>
+                  <p className="text-slate-500 text-sm leading-snug break-keep tracking-tight">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 🚧 섹션 16-17: 현실적인 어려움 & 마스터키 (Agitation 3) */}
+      <section className="py-24 px-6 bg-[#0a0a0a] text-white text-center">
+        <div className="max-w-md mx-auto">
+          <div className="bg-white/5 p-8 rounded-3xl mb-12 italic font-bold text-slate-400 border border-white/10 shadow-inner break-keep tracking-tight">
+            <T>"근데 저는 전문 지식도 인맥도 없는데요?"</T><br />
+            <T>"평범한 제가 어떻게 회장님을 만나요?"</T>
+          </div>
+          <h2 className="text-2xl font-black mb-10 leading-tight break-keep text-amber-500 underline decoration-amber-500/20 underline-offset-8">당연한 의문입니다.</h2>
+          <p className="text-slate-400 text-sm leading-relaxed mb-16 break-keep px-2 tracking-tight">
+            <T>아무 준비 없이 가면 잡상인 취급입니다. 법전을 판다고 되는 일도 아닙니다. 비서실을 통과하게 만드는</T> <span className="text-white font-black underline italic tracking-tight tracking-wide">'미끼'</span> <T>와, 단 3분 만에 신뢰를 얻는</T> <span className="text-white font-black underline italic tracking-tight tracking-wide">'스크립트'</span> <T> 가 없다면 불가능합니다.</T>
+          </p>
+          
+          <div className="p-10 border-2 border-dashed border-amber-500/30 rounded-[3rem] bg-amber-500/5 flex flex-col items-center gap-6 group hover:border-amber-500 transition-colors">
+            <div className="w-16 h-16 bg-amber-500 text-black rounded-full flex items-center justify-center group-hover:scale-110 transition-transform shadow-xl"><Lock size={32} /></div>
+            <p className="font-black text-xl leading-snug break-keep uppercase tracking-tighter italic">THE MASTER KEY</p>
+            <p className="font-bold text-lg leading-snug break-keep text-amber-400 italic underline tracking-tight tracking-tighter">이번 특강에서 모두 공개합니다.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 🎁 섹션 18: 해결책 제시 (무료 특강 베네핏) */}
+      <section className="py-24 px-6 bg-white border-y border-slate-100">
+        <div className="max-w-md mx-auto text-center">
+          <h2 className="text-[8.5vw] xs:text-[34px] font-black mb-14 leading-tight break-keep italic tracking-tighter drop-shadow-sm px-2">"쌩초보도 당장 써먹는<br />복붙 템플릿을 무료로 풉니다."</h2>
+          <div className="bg-[#111] p-10 rounded-[3.5rem] shadow-2xl relative text-left overflow-hidden">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+            <div className="flex items-center gap-3 mb-12 relative z-10">
+              <span className="text-slate-600 line-through font-bold text-sm tracking-tight opacity-50 tracking-tighter">정가 50,000원</span>
+              <span className="text-3xl font-black text-amber-500 underline decoration-amber-500/30 underline-offset-8 italic tracking-tighter">이번 기수 0원</span>
+            </div>
+            <div className="space-y-4 mb-12 relative z-10">
+              {[
+                "대표 DB 합법적으로 긁어모으는 법",
+                "전문가 신뢰를 얻는 제안서 구조",
+                "내향인도 가능한 미팅 대본(스크립트)"
+              ].map((text, i) => (
+                <div key={i} className="flex items-center gap-4 bg-white/5 p-4 rounded-2xl border border-white/10 group hover:bg-white/10 transition-colors">
+                  <span className="text-amber-500 text-xs font-black italic uppercase tracking-widest leading-none tracking-tighter italic">Key 0{i+1}</span>
+                  <span className="text-xs font-bold text-white leading-tight break-keep tracking-tight">{text}</span>
+                </div>
+              ))}
+            </div>
+            <button 
+              onClick={() => document.getElementById('form').scrollIntoView({ behavior: 'smooth' })}
+              className="w-full bg-amber-500 text-black py-6 rounded-2xl font-black text-xl hover:bg-amber-400 active:scale-95 transition-all shadow-[0_10px_40px_rgba(245,158,11,0.4)] relative z-10 tracking-tight"
+            >
+              지금 무료 특강 신청하기
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* 🎯 섹션 19: 강력한 경고 (필터링) */}
+      <section id="form" className="py-24 px-6 bg-red-600 text-white relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none flex items-center justify-center">
+          <ShieldAlert size={400} />
+        </div>
+        
+        <div className="max-w-md mx-auto relative z-10 text-center">
+          <h2 className="text-7xl font-black mb-10 italic tracking-tighter uppercase leading-none text-white drop-shadow-2xl">WARNING</h2>
+          <p className="font-bold text-xl leading-relaxed mb-12 break-keep px-4 text-white/95 tracking-tight text-center">
+            <T>꼼수로 돈 벌 분은 당장 창을 닫아주세요.</T><br />
+            <T>행동할 준비가 된 <span className="bg-white text-red-600 px-2 font-black rounded-sm shadow-sm">선착순 50명</span>에게만 비법을 전송합니다.</T>
+          </p>
+
+          <div className="bg-white p-8 md:p-10 rounded-[3.5rem] shadow-[0_50px_100px_rgba(0,0,0,0.3)] text-slate-900 text-left border border-red-100">
+            {isSubmitted ? (
+              <div className="text-center py-20 animate-fade-in">
+                <div className="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner">
+                   <Check size={40} />
+                </div>
+                <h3 className="text-3xl font-black mb-4 italic tracking-tight tracking-tighter italic">신청 완료!</h3>
+                <p className="text-slate-500 font-bold break-keep tracking-tight text-center">안내 문자를 발송해 드립니다. 인생을 바꿀 30분을 기대하세요!</p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-10">
+                {/* 섹션 20: 전환 폼 & Q3 앵커링 */}
+                <div>
+                  <label className="block text-[11px] font-black text-slate-400 mb-5 uppercase tracking-[0.3em] pl-1 tracking-wider text-[10px]">Step 01. 본인의 상황</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {["직장인", "자영업", "프리랜서", "기타"].map((job) => (
+                      <button
+                        key={job} type="button"
+                        onClick={() => setFormData({...formData, job})}
+                        className={`py-4 rounded-full text-sm font-black border-2 transition-all ${
+                          formData.job === job ? 'bg-[#111] text-white border-[#111] shadow-xl scale-105' : 'bg-slate-50 text-slate-400 border-slate-50 hover:border-slate-200'
+                        }`}
+                      >{job}</button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <label className="block text-[11px] font-black text-slate-400 uppercase tracking-[0.3em] pl-1 tracking-wider text-[10px]">Step 02. 정보 입력</label>
+                  <input
+                    type="text" placeholder="성함"
+                    className="w-full px-8 py-5 rounded-full bg-slate-50 border border-slate-100 outline-none font-bold text-base focus:border-amber-500 focus:bg-white transition-all shadow-sm placeholder:text-slate-300"
+                    value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  />
+                  <input
+                    type="tel" placeholder="연락처 (- 제외)"
+                    className="w-full px-8 py-5 rounded-full bg-slate-50 border border-slate-100 outline-none font-bold text-base focus:border-amber-500 focus:bg-white transition-all shadow-sm placeholder:text-slate-300"
+                    value={formData.phone} onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  />
+                </div>
+
+                <div className="p-8 bg-amber-50/50 rounded-[2.5rem] border border-amber-100 group transition-all hover:bg-amber-50 shadow-inner">
+                  <label className="flex items-start gap-5 cursor-pointer">
+                    <input
+                      type="checkbox" className="mt-1 w-7 h-7 accent-black rounded-full flex-shrink-0 cursor-pointer shadow-sm focus:ring-2 focus:ring-black"
+                      checked={formData.willPay} onChange={(e) => setFormData({...formData, willPay: e.target.checked})}
+                    />
+                    <span className="text-[11px] font-bold text-slate-700 leading-snug break-keep tracking-tighter">
+                      <T>⭐️ 무료 특강 후 비전에 확신이 든다면, 추후 <span className="text-amber-700 underline underline-offset-4 decoration-2">5만 원 유료 세미나</span>에 참여할 의사가 있습니까?</T> <span className="text-[9px] text-amber-500 block mt-2 opacity-70 italic font-normal tracking-tighter uppercase leading-tight">INVEST IN YOUR FUTURE</span>
+                    </span>
+                  </label>
+                </div>
+
+                <button
+                  type="submit" disabled={loading}
+                  className="w-full bg-[#111] text-white py-7 rounded-full text-2xl font-black shadow-[0_20px_50px_rgba(0,0,0,0.3)] hover:bg-black active:scale-95 transition-all flex items-center justify-center gap-3 group tracking-tight"
+                >
+                  {loading ? '처리 중...' : '특강 참여 확정하기'} <MousePointerClick size={28} className="group-hover:translate-x-1 transition-transform" />
+                </button>
+                <div className="text-center">
+                  <p className="text-red-600 text-[10px] font-black italic tracking-[0.4em] uppercase animate-pulse">2 Seats Left</p>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <footer className="py-24 px-6 bg-white text-center border-t border-slate-50 text-[10px] font-bold text-slate-300">
+        <div className="max-w-md mx-auto">
+          <div className="text-2xl font-black tracking-tighter mb-8 italic uppercase leading-none italic tracking-tighter underline decoration-amber-500/10 underline-offset-8 tracking-tighter">HIGH-TICKET <span className="text-amber-500">B2B</span></div>
+          <p className="text-slate-300 text-[10px] font-black tracking-widest uppercase mb-10 leading-relaxed italic opacity-60 tracking-widest">
+            Strategic Business Consulting Group<br />
+            Premium Education System
+          </p>
+          <div className="flex justify-center gap-6 text-[9px] font-bold text-slate-200 uppercase tracking-widest mb-10">
+            <span>Privacy</span>
+            <span>Terms</span>
+          </div>
+          <p className="text-slate-200 text-[10px] italic font-bold">© 2024 ALL RIGHTS RESERVED.</p>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
